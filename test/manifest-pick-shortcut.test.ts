@@ -1,12 +1,12 @@
-// Story 045, task 13.3 (F2) — the Pick element shortcut's default key in both built manifests.
+// Story 045, task 13.3 (F2) — the Pick element shortcut's default key in the built manifest.
 // Requirements: R9.1 (default `Alt+Shift+D`). design.md §A1 commands row (v5: was `Alt+Shift+E`,
 // which Firefox on Linux gives to the Edit menu's access key) and Implementation Gotchas (avoid
 // F, E, V, S, B, T, H for a default command key).
-// Contract: `scripts/manifest.mjs` exports `buildManifest(browser: "chrome" | "firefox"): object`.
+// Contract: `scripts/manifest.mjs` exports `buildManifest(browser: "chrome"): object`.
 //
 // Hostile halves first:
-//   - each browser's manifest is checked on its own: an overlay that carried its own `commands`
-//     would leave one browser on the old key while the other moved;
+//   - the built manifest is checked, not the base: an overlay that carried its own `commands`
+//     would leave the old key;
 //   - the two commands must stay distinct keys (a default collapsed onto `open-sidebar`'s
 //     Alt+Shift+Y would make one shortcut do two things), and `open-sidebar` itself must not move;
 //   - the default must not use a letter a browser menu claims as its access key.
@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { buildManifest } from "../scripts/manifest.mjs";
 
 type Manifest = Record<string, any>;
-const BROWSERS = ["chrome", "firefox"] as const;
+const BROWSERS = ["chrome"] as const;
 const build = (b: (typeof BROWSERS)[number]) => buildManifest(b) as Manifest;
 const pickKey = (m: Manifest): unknown => m.commands?.["start-picker"]?.suggested_key?.default;
 
@@ -49,8 +49,7 @@ describe("start-picker default key (R9.1, F2)", () => {
     }
   });
 
-  it("both built manifests give start-picker the same default, Alt+Shift+D", () => {
+  it("the built manifest gives start-picker the default Alt+Shift+D", () => {
     expect(pickKey(build("chrome"))).toBe("Alt+Shift+D");
-    expect(pickKey(build("firefox"))).toBe("Alt+Shift+D");
   });
 });

@@ -28,7 +28,6 @@ async function load(impl?: () => Promise<string>) {
   vi.resetModules();
   vi.doMock("../src/platform.js", () => ({
     api: { tabs: { captureVisibleTab: capture } },
-    BROWSER: "chrome",
     HAS_DEBUGGER: true,
   }));
   return import("../src/capture.js");

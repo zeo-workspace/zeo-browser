@@ -6,7 +6,7 @@
 //
 // Assumed seam (adjust `mount` and `FakeChannel.reply` only if they move):
 //   `mountSidebar(root: HTMLElement, deps)` from `src/sidebar/view.ts` (may return a Promise),
-//   with `deps = { channel, storage, runtime, platform: { BROWSER, HAS_DEBUGGER } }`:
+//   with `deps = { channel, storage, runtime, platform: { HAS_DEBUGGER } }`:
 //   - `channel` has the §A3 interface (`connect`, `close`, `request`, `on("state"|"event")`);
 //     a reply — error replies included — resolves `request()` with the ServerMsg;
 //   - `storage` is `chrome.storage.local`-shaped (`get`, `set`);
@@ -153,7 +153,7 @@ async function mount(opts: { stored?: Record<string, unknown>; hasDebugger?: boo
     channel,
     storage,
     runtime,
-    platform: { BROWSER: hasDebugger ? "chrome" : "firefox", HAS_DEBUGGER: hasDebugger },
+    platform: { HAS_DEBUGGER: hasDebugger },
   } as any);
   await flush();
 }

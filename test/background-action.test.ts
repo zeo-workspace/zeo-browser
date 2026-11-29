@@ -8,23 +8,21 @@
 // first, synchronous call — an await before it loses the gesture.
 //
 // Seam: as in test/background.test.ts, `src/background.ts` registers its listeners at import
-// through `api`/`BROWSER` from `src/platform.ts` (mocked per browser), and every API call is logged
+// through `api` from `src/platform.ts` (mocked), and every API call is logged
 // in order. "First, synchronous" is checked without awaiting anything after firing the event.
 //
 // Hostile halves first:
 // - the tab's window differs from the "current" window a query would return, so opening the
 //   wrong window (or querying for it first) is caught;
 // - an update, not only a fresh install, must reset the behaviour: Chrome persists it, and 0.1.0
-//   installs carry `true`;
-// - Firefox is the converse: its click must still toggle exactly once (a second listener added
-//   for Chrome but registered for both would toggle twice and close what it opened).
+//   installs carry `true`.
 //
 // Materialization note: test/background.test.ts "sets openPanelOnActionClick at install (R8.1)"
 // asserts `true` and must flip to `false` with this sub-task.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 type L = (...a: any[]) => any;
-function fake(browser: "chrome" | "firefox") {
+function fake() {
   const log: string[] = [];
   const listeners: Record<string, L[]> = {};
   const on = (name: string) => ({
@@ -54,30 +52,18 @@ function fake(browser: "chrome" | "firefox") {
       detach: spy("debugger.detach"),
     },
   };
-  if (browser === "chrome") {
-    api.sidePanel = {
-      setPanelBehavior: spy("sidePanel.setPanelBehavior"),
-      open: spy("sidePanel.open"),
-      close: spy("sidePanel.close"),
-    };
-  } else {
-    api.sidebarAction = {
-      toggle: spy("sidebarAction.toggle"),
-      open: spy("sidebarAction.open"),
-      close: spy("sidebarAction.close"),
-    };
-  }
+  api.sidePanel = {
+    setPanelBehavior: spy("sidePanel.setPanelBehavior"),
+    open: spy("sidePanel.open"),
+    close: spy("sidePanel.close"),
+  };
   return { api, log, listeners };
 }
 
-async function load(browser: "chrome" | "firefox") {
-  const f = fake(browser);
+async function load() {
+  const f = fake();
   vi.resetModules();
-  vi.doMock("../src/platform.js", () => ({
-    api: f.api,
-    BROWSER: browser,
-    HAS_DEBUGGER: browser === "chrome",
-  }));
+  vi.doMock("../src/platform.js", () => ({ api: f.api, HAS_DEBUGGER: true }));
   await import("../src/background.js");
   return f;
 }
@@ -94,7 +80,7 @@ const TAB = { id: 3, windowId: 42, url: "https://app.example/" };
 describe("Chrome: the toolbar click reaches action.onClicked (R8.1, R10.7, F1)", () => {
   for (const reason of ["install", "update"] as const) {
     it(`hostile: on ${reason}, the panel behaviour is set to openPanelOnActionClick false, never true`, async () => {
-      const f = await load("chrome");
+      const f = await load();
       fire(f, "onInstalled", { reason });
       expect(f.api.sidePanel.setPanelBehavior).toHaveBeenCalledWith({
         openPanelOnActionClick: false,
@@ -106,12 +92,12 @@ describe("Chrome: the toolbar click reaches action.onClicked (R8.1, R10.7, F1)",
   }
 
   it("the action.onClicked listener is registered at import, on the worker's first turn", async () => {
-    const f = await load("chrome");
+    const f = await load();
     expect(f.listeners.onClicked ?? []).toHaveLength(1);
   });
 
   it("hostile: a click opens the panel of the tab's window, first and synchronously, before any query", async () => {
-    const f = await load("chrome");
+    const f = await load();
     fire(f, "onInstalled", { reason: "install" });
     f.log.length = 0;
     fire(f, "onClicked", TAB);
@@ -125,7 +111,7 @@ describe("Chrome: the toolbar click reaches action.onClicked (R8.1, R10.7, F1)",
   });
 
   it("a second click while the panel is open opens it again and never closes it", async () => {
-    const f = await load("chrome");
+    const f = await load();
     fire(f, "onClicked", TAB);
     fire(f, "onClicked", TAB);
     await tick();
@@ -136,7 +122,7 @@ describe("Chrome: the toolbar click reaches action.onClicked (R8.1, R10.7, F1)",
   it("a rejected open from the click is logged by error kind, not left unhandled", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const f = await load("chrome");
+      const f = await load();
       f.api.sidePanel.open.mockImplementationOnce(() => Promise.reject(new TypeError("no window")));
       fire(f, "onClicked", TAB);
       await tick();
@@ -145,28 +131,5 @@ describe("Chrome: the toolbar click reaches action.onClicked (R8.1, R10.7, F1)",
     } finally {
       warn.mockRestore();
     }
-  });
-});
-
-describe("Firefox: the toolbar click is unchanged (R8.2)", () => {
-  it("hostile: exactly one click listener, so a click toggles exactly once, first and synchronously", async () => {
-    const f = await load("firefox");
-    expect(f.listeners.onClicked ?? []).toHaveLength(1);
-    f.log.length = 0;
-    fire(f, "onClicked", TAB);
-    expect(f.log[0]).toBe("sidebarAction.toggle");
-    expect(f.api.sidebarAction.toggle).toHaveBeenCalledTimes(1);
-    expect(f.api.sidebarAction.open).not.toHaveBeenCalled();
-    expect(f.api.sidebarAction.close).not.toHaveBeenCalled();
-  });
-
-  it("install touches no side panel API and does not throw without one", async () => {
-    const f = await load("firefox");
-    f.log.length = 0;
-    expect(() => fire(f, "onInstalled", { reason: "install" })).not.toThrow();
-    await tick();
-    expect(f.log.filter((c) => c.startsWith("sidePanel") || c.startsWith("sidebarAction"))).toEqual(
-      [],
-    );
   });
 });

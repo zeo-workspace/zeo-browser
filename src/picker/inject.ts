@@ -65,10 +65,9 @@ export function isProtectedUrl(url: string): boolean {
 
 /**
  * The host-permission pattern of `url`'s site (`https://app.example/*`), or null for a scheme
- * no host permission can name (data:, blob:, …). `keepPort` false drops the port: Firefox accepts
- * a pattern that names one, but it then matches no tab (measured on Firefox 158, story 045 F5).
+ * no host permission can name (data:, blob:, …). The port is part of the pattern.
  */
-export function originPattern(url: string, keepPort = true): string | null {
+export function originPattern(url: string): string | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -76,7 +75,7 @@ export function originPattern(url: string, keepPort = true): string | null {
     return null;
   }
   if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-    return keepPort ? `${parsed.origin}/*` : `${parsed.protocol}//${parsed.hostname}/*`;
+    return `${parsed.origin}/*`;
   }
   if (parsed.protocol === "file:") {
     // A file: URL's origin is "null"; its pattern is the scheme with an empty host.
@@ -115,13 +114,12 @@ const PROTECTED: StartPickResult = { ok: false, reason: "protected", message: TE
 export async function startPick(
   tab: { id: number; url: string },
   browser: PickApi,
-  keepPort = true,
 ): Promise<StartPickResult> {
-  const pattern = isProtectedUrl(tab.url) ? null : originPattern(tab.url, keepPort);
+  const pattern = isProtectedUrl(tab.url) ? null : originPattern(tab.url);
   if (pattern === null) {
     return PROTECTED;
   }
-  // First browser call, before any await: Firefox's user-input rule.
+  // First browser call, before any await: permissions.request needs the user gesture.
   const asked = browser.permissions.request({ origins: [pattern] });
   let granted: boolean;
   try {

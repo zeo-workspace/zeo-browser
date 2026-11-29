@@ -1,7 +1,7 @@
 {
   "name": "zeo-browser",
-  "version": "0.2.1",
-  "description": "Chrome and Firefox sidebar that shows and drives the Zeo agent thread over native messaging.",
+  "version": "0.3.0",
+  "description": "Chrome/Chromium side panel that shows and drives the Zeo agent thread over native messaging.",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -21,23 +21,19 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@tsconfig/node24": "^24.0.6",
-    "@types/chrome": "^0.3.7",
-    "@types/node": "^26.6.6",
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.2",
-    "vitest": "^5.1.0"
-  },
-  "overrides": {
-    "minimatch": "11.0.1",
-    "@isaacs/nonrecursive-glob-match": "1.0.1"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }

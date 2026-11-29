@@ -65,7 +65,7 @@ async function mount(page: ReturnType<typeof fakePage>) {
       id: EXT_ID,
       onMessage: { addListener: (f: any) => runtimeListeners.push(f), removeListener() {} },
     },
-    platform: { BROWSER: "chrome", HAS_DEBUGGER: true },
+    platform: { HAS_DEBUGGER: true },
     page: page.deps,
     log: { info() {}, warn() {} },
   } as any);
@@ -281,7 +281,7 @@ describe("shortcut boot status from the background (R9.1, R9.9)", () => {
         connect,
         onMessage: { addListener() {}, removeListener() {} },
       },
-      platform: { BROWSER: "firefox", HAS_DEBUGGER: false },
+      platform: { HAS_DEBUGGER: false },
       page: page.deps,
       log: { info() {}, warn() {} },
     } as any);

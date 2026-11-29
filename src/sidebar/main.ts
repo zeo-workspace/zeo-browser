@@ -1,13 +1,13 @@
 // The sidebar page's entry (story 045, design.md §A4): one channel, the real storage and runtime,
 // and the build's platform constants, handed to the view.
 import { Channel } from "../channel.js";
-import { BROWSER, HAS_DEBUGGER, api } from "../platform.js";
+import { HAS_DEBUGGER, api } from "../platform.js";
 import { start, stop } from "../recorder.js";
 import type { RecorderApi } from "./record-tool.js";
 import { mountSidebar } from "./view.js";
 
-// Behind the build constant, not `HAS_DEBUGGER`: esbuild folds it, so the Firefox bundle drops
-// the recorder module entirely (R11.9).
+// Behind the build constant, not `HAS_DEBUGGER`: esbuild folds it, so a build defining it false
+// would drop the recorder module entirely (R11.9).
 let recorder: RecorderApi | undefined;
 if (__HAS_DEBUGGER__) {
   recorder = { start, stop };
@@ -21,7 +21,7 @@ if (root === null) {
     channel: new Channel(),
     storage: api.storage.local,
     runtime: api.runtime,
-    platform: { BROWSER, HAS_DEBUGGER },
+    platform: { HAS_DEBUGGER },
     recorder,
     page: {
       tabs: api.tabs,
@@ -30,7 +30,6 @@ if (root === null) {
       scripting: api.scripting,
       // Read when the address and screenshot sentences are shown, to name the Pick key (R9.10).
       commands: api.commands,
-      sitePatternKeepsPort: BROWSER !== "firefox",
     },
   }).catch((err: unknown) => {
     console.warn({

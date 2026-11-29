@@ -11,7 +11,7 @@
 //   A new recording replaces the chips of the previous one still in the composer (a send carries
 //   at most one capture of each kind). A cut-short recording also shows the cut-short notice.
 //   Then the background hears `recording_stopped`.
-// - The Firefox build never mounts this tool (no recorder is handed to the view, R11.9).
+// - Without a debugger API this tool is never mounted (no recorder is handed to the view, R11.9).
 //
 // Logs carry event names, counts and error names only (R13.4).
 import { attachment as attachmentSchema } from "../contract.js";

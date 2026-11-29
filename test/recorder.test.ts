@@ -50,7 +50,7 @@ function fakeChrome() {
 
 async function load(f = fakeChrome(), module = "../src/recorder.js") {
   vi.resetModules();
-  vi.doMock("../src/platform.js", () => ({ api: f.api, BROWSER: "chrome", HAS_DEBUGGER: true }));
+  vi.doMock("../src/platform.js", () => ({ api: f.api, HAS_DEBUGGER: true }));
   return { f, mod: (await import(module)) as any };
 }
 afterEach(() => {
@@ -344,9 +344,9 @@ describe("janitor, announced tab only (R11.6, post-review)", () => {
     expect(disconnect).toHaveBeenCalled();
   });
 
-  it("is not installed without a debugger (Firefox)", async () => {
+  it("is not installed without a debugger", async () => {
     const f = fakeChrome();
-    // Any read of `api.debugger` is counted: on Firefox nothing may reach for it.
+    // Any read of `api.debugger` is counted: without a debugger nothing may reach for it.
     let debuggerReads = 0;
     Object.defineProperty(f.api, "debugger", {
       get: () => {
@@ -357,7 +357,6 @@ describe("janitor, announced tab only (R11.6, post-review)", () => {
     vi.resetModules();
     vi.doMock("../src/platform.js", () => ({
       api: f.api,
-      BROWSER: "firefox",
       HAS_DEBUGGER: false,
     }));
     await import("../src/background.js");

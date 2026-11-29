@@ -1,16 +1,13 @@
 // Opening the sidebar and starting the picker (story 045, design.md §A2; R8.1–R8.3, R9.1, R9.9).
 //
-// Gesture-bound calls: the browser opens a side panel / sidebar only from inside the handler of a
-// user action, and Firefox refuses `sidebarAction.open()` / `toggle()` once that handler has
-// awaited anything. So in every listener the open call is the first browser call, nothing is
-// awaited before it, and its promise only gets a `.catch` that logs the error kind.
+// Gesture-bound calls: Chrome opens a side panel only from inside the handler of a user action.
+// So in every listener the open call is the first browser call, nothing is awaited before it, and
+// its promise only gets a `.catch` that logs the error kind.
 //
-// - Chrome: the toolbar click, `open-sidebar` and `start-picker` all call
-//   `sidePanel.open({windowId})`. `openPanelOnActionClick` is set to false at install: with it on,
-//   Chrome opens the panel itself and the click is no action invocation, so it grants no
-//   `activeTab` (measured on Chrome 155, story 045 live proof F1).
-// - Firefox: the toolbar click toggles the sidebar; both commands open it. Firefox has no
-//   `_execute_sidebar_action` command here, so `open-sidebar` is this listener's.
+// - The toolbar click, `open-sidebar` and `start-picker` all call `sidePanel.open({windowId})`.
+//   `openPanelOnActionClick` is set to false at install: with it on, Chrome opens the panel itself
+//   and the click is no action invocation, so it grants no `activeTab` (measured on Chrome 155,
+//   story 045 live proof F1).
 // - `start-picker` then injects picker.js into the shortcut's tab under the `activeTab` grant the
 //   shortcut gave — no `permissions.request`, which would be refused outside a gesture — and
 //   skips a protected URL (R9.9). The sidebar hears `{type: "start-picker", tabId}`, followed by
@@ -20,13 +17,12 @@
 //     extension's own page counts (`port-guard.ts`): a content script's is refused;
 //   - as a one-shot `runtime.sendMessage` broadcast when no sidebar has connected within
 //     `START_PICKER_FALLBACK_MS`: a sidebar that was already open before this background (re)started
-//     holds no port the background knows of, since a worker or event-page restart drops ports and
+//     holds no port the background knows of, since a service-worker restart drops ports and
 //     the sidebar reconnects only when it next posts.
 //
 // Logs carry event names and error names only, never a URL or a tab's content (R13.4).
 import { injectPicker, isProtectedUrl, type PickApi } from "../picker/inject.js";
 import { acceptSidebarPort, type GuardedPort } from "./port-guard.js";
-import type { Browser } from "../platform.js";
 import type { BackgroundPortMessage, PickerBootStatus } from "../sidebar-port.js";
 
 interface BrowserEvent<F> {
@@ -46,10 +42,7 @@ export interface SidebarPort extends GuardedPort {
   onDisconnect: BrowserEvent<(port: SidebarPort) => void>;
 }
 
-/**
- * The slice of the WebExtension API used here (`api` from `src/platform.ts`). `sidePanel` exists
- * in Chrome only, `sidebarAction` in Firefox only (and not in `@types/chrome`).
- */
+/** The slice of the WebExtension API used here (`api` from `src/platform.ts`). */
 export interface SidebarApi {
   runtime: {
     onInstalled: BrowserEvent<(details: { reason?: string }) => void>;
@@ -65,7 +58,6 @@ export interface SidebarApi {
     setPanelBehavior(behavior: { openPanelOnActionClick: boolean }): Promise<void>;
     open(options: { windowId: number }): Promise<void>;
   };
-  sidebarAction?: { toggle(): Promise<void>; open(): Promise<void> };
 }
 
 /**
@@ -107,7 +99,6 @@ function messagesFor(pick: PendingPick): BackgroundPortMessage[] {
 /** Installs the toolbar, command, install and `sidebar`-port listeners. */
 export function installSidebarActions(
   api: SidebarApi,
-  browser: Browser,
   log: Pick<Console, "info" | "warn"> = console,
 ): void {
   const connected = new Set<SidebarPort>();
@@ -119,10 +110,6 @@ export function installSidebarActions(
 
   /** Opens the sidebar of `tab`'s window. Must stay the first browser call of a gesture listener. */
   const openSidebar = (tab: GestureTab | undefined): void => {
-    if (browser === "firefox") {
-      api.sidebarAction?.open().catch(logFailure("sidebar_open_failed"));
-      return;
-    }
     if (tab?.windowId === undefined) {
       log.warn({ event: "sidebar_open_no_window" });
       return;
@@ -229,25 +216,17 @@ export function installSidebarActions(
     void Promise.all([booted, waited]).then(() => broadcast(pick));
   };
 
-  if (browser === "chrome") {
-    api.runtime.onInstalled.addListener(() => {
-      api.sidePanel
-        ?.setPanelBehavior({ openPanelOnActionClick: false })
-        .catch(logFailure("sidebar_panel_behavior_failed"));
-    });
-    api.action.onClicked.addListener((tab) => {
-      // First statement: the open must stay inside the click's gesture.
-      openSidebar(tab);
-    });
-  } else {
-    api.action.onClicked.addListener(() => {
-      // First statement: Firefox refuses the toggle once the handler has awaited anything.
-      api.sidebarAction?.toggle().catch(logFailure("sidebar_toggle_failed"));
-    });
-  }
+  api.runtime.onInstalled.addListener(() => {
+    api.sidePanel
+      ?.setPanelBehavior({ openPanelOnActionClick: false })
+      .catch(logFailure("sidebar_panel_behavior_failed"));
+  });
+  api.action.onClicked.addListener((tab) => {
+    // First statement: the open must stay inside the click's gesture.
+    openSidebar(tab);
+  });
 
-  // A sidebar connecting its `sidebar` port is how it announces itself. Watched from import in
-  // both browsers, so a sidebar that is already open is known when a shortcut comes.
+  // A sidebar connecting its `sidebar` port is how it announces itself. Watched from import, so a sidebar that is already open is known when a shortcut comes.
   api.runtime.onConnect.addListener((port) => {
     // Only this extension's own sidebar page; a content script's port hears nothing.
     if (!acceptSidebarPort(port, api.runtime, log)) {
