@@ -82,7 +82,6 @@ async function mount(list: Command[], url: string | undefined) {
   vi.resetModules();
   vi.doMock("../src/platform.js", () => ({
     api: { tabs: { captureVisibleTab }, commands },
-    BROWSER: "chrome",
     HAS_DEBUGGER: false,
   }));
   const { mountSidebar } = await import("../src/sidebar/view.js");
@@ -96,7 +95,7 @@ async function mount(list: Command[], url: string | undefined) {
       id: EXT_ID,
       onMessage: { addListener() {}, removeListener() {} },
     },
-    platform: { BROWSER: "chrome", HAS_DEBUGGER: false },
+    platform: { HAS_DEBUGGER: false },
     page,
     commands,
     log: { info() {}, warn() {} },

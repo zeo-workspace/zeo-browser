@@ -1,8 +1,11 @@
 # Zeo Browser
 
-A Chrome/Chromium and Firefox sidebar on the Zeo agent thread you are already using. You can
-read the thread, write to it, stop it and answer its permission requests from the browser, and
-attach page elements, screenshots and (Chrome only) console/network recordings to a message.
+A Chrome/Chromium side panel on the Zeo agent thread you are already using. You can read the
+thread, write to it, stop it and answer its permission requests from the browser, and attach
+page elements, screenshots and console/network recordings to a message.
+
+Chrome and Chromium are the only supported browsers. The Firefox build was removed in 0.3.0
+(Firefox support was discontinued on 2026-10-25); see [CHANGELOG.md](CHANGELOG.md).
 
 **It is the same thread, not a second agent.** The sidebar renders the entries of a thread
 that is open in a Zeo window, and a message sent from it goes through that thread's own
@@ -24,7 +27,7 @@ stops the host. There is no TCP port and no second socket.
 | What | Why |
 |---|---|
 | Node.js ≥ 24 and npm | to build and test the extension |
-| Chrome or Chromium ≥ 116, or Firefox ≥ 128 | the manifests' minimum versions |
+| Chrome or Chromium ≥ 116 | the manifest's `minimum_chrome_version` |
 | Zeo built with USE `browser-extension` (which needs USE `devtools-bridge`) | it installs the native host and the files that tell the browser where the host is |
 
 ## Build
@@ -34,13 +37,8 @@ npm ci
 npm run build
 ```
 
-`npm run build` writes three things from the same source:
-
-- `dist/chrome/`: the unpacked Chrome/Chromium build;
-- `dist/firefox/`: the unpacked Firefox build;
-- `dist/zeo-browser-firefox.zip`: the same Firefox build, zipped and unsigned.
-
-It also prints the Chrome extension ID.
+`npm run build` writes `dist/chrome/`, the unpacked Chrome/Chromium build, and prints the
+extension ID.
 
 ## Install in Chrome or Chromium
 
@@ -52,30 +50,13 @@ The ID comes from the public key in `manifests/chrome.json`, so every checkout p
 one. The host's manifest allows exactly this ID. A different ID means a different key, and
 Chrome will refuse to start the host for it.
 
-## Install in Firefox
-
-The add-on ID is **`zeo-browser@zeo.dev`**. The build is unsigned, so there are two routes.
-
-**Persistent (package manager).** The Gentoo package `www-plugins/zeo-browser` installs the
-add-on into Firefox's system scope, and Zeo's USE `browser-extension` pulls it in. It lands as
-`/usr/$(get_libdir)/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}/zeo-browser@zeo.dev.xpi`.
-No step needs root beyond the package manager. Gentoo's source-built `www-client/firefox`
-accepts unsigned add-ons in that scope; Mozilla's signed `firefox-bin` does not, so it uses the
-temporary route below.
-
-**Temporary (any Firefox, until it restarts).**
-
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…** and choose `dist/firefox/manifest.json` (or
-   `dist/zeo-browser-firefox.zip`).
-
 ## Connect to Zeo
 
 1. Install Zeo with USE `browser-extension`. Its ebuild installs:
    - the host binary, `/usr/libexec/zeo-browser-host`;
    - the host manifest `dev.zeo.browser_host.json`, which lets one extension ID start the host,
-     in `/etc/opt/chrome/native-messaging-hosts/` (Chrome), `/etc/chromium/native-messaging-hosts/`
-     (Chromium) and `/usr/$(get_libdir)/mozilla/native-messaging-hosts/` (Firefox).
+     in `/etc/opt/chrome/native-messaging-hosts/` (Chrome) and
+     `/etc/chromium/native-messaging-hosts/` (Chromium).
 2. Start Zeo and open the sidebar.
 3. **Approve the browser in Zeo.** On the first connection, Zeo shows a notification naming the
    browser and the extension ID, with **Allow** and **Deny**. Allow is remembered across
@@ -101,15 +82,13 @@ What the sidebar tells you when something is missing:
 | Open the sidebar | toolbar icon, or **`Alt+Shift+Y`** |
 | Pick elements on the page | **`Alt+Shift+D`** on the page, or **Pick element** in the sidebar. A plain click picks one element and stops. Shift+click adds or removes an element and keeps picking. Esc stops and attaches the set to the composer |
 | Screenshot | **Screenshot**, or **Include screenshot** with a pick |
-| Console & network (Chrome only) | **Record console & network**, then **Stop** (it stops by itself after 120 s) |
+| Console & network | **Record console & network**, then **Stop** (it stops by itself after 120 s) |
 
-You can change the shortcuts at `chrome://extensions/shortcuts` or in Firefox under
-`about:addons` → ⚙ → **Manage Extension Shortcuts**. The sidebar's sentences name whatever key
-is bound to **Pick element** when they are shown, and say "the Pick element shortcut" when none
-is. The default is `Alt+Shift+D` rather than a menu letter such as `E`: Firefox on Linux gives
-`Alt+<menu access key>` to its menu bar even with Shift held, and Chrome keeps several
-`Alt+Shift` letters for itself (`Alt+Shift+P` is "new tab group") and never hands them to an
-extension.
+You can change the shortcuts at `chrome://extensions/shortcuts`. The sidebar's sentences name
+whatever key is bound to **Pick element** when they are shown, and say "the Pick element
+shortcut" when none is. The default is `Alt+Shift+D` rather than a menu letter such as `E`:
+browser menu bars take `Alt+<menu access key>` on Linux, and Chrome keeps several `Alt+Shift`
+letters for itself (`Alt+Shift+P` is "new tab group") and never hands them to an extension.
 
 **Why the shortcut or the toolbar icon comes first.** The extension does not ask for `tabs` or
 `<all_urls>`, so the browser hides a tab's address from it. Pressing `Alt+Shift+D` on a page,
@@ -121,15 +100,15 @@ the shortcut or the icon on the page.
 
 ## Permissions
 
-| Permission | Browser | Why |
-|---|---|---|
-| `nativeMessaging` | both | to start `zeo-browser-host`, the only route to Zeo |
-| `sidePanel` | Chrome | to show the sidebar (Firefox uses `sidebar_action`, which needs no permission) |
-| `activeTab` | both | granted by `Alt+Shift+D` or the toolbar icon on a page: it makes the address readable and allows the screenshot |
-| `scripting` | both | to inject the picker into the page you chose, on demand and only in the top frame |
-| `storage` | both | to remember the thread choice and the settings, and never thread content |
-| `debugger` | Chrome | to record console and network, attached only while recording |
-| `<all_urls>` (optional host permission) | both | declared as optional only; the extension asks for one site (`<origin>/*`) at a time, from a Pick click |
+| Permission | Why |
+|---|---|
+| `nativeMessaging` | to start `zeo-browser-host`, the only route to Zeo |
+| `sidePanel` | to show the sidebar |
+| `activeTab` | granted by `Alt+Shift+D` or the toolbar icon on a page: it makes the address readable and allows the screenshot |
+| `scripting` | to inject the picker into the page you chose, on demand and only in the top frame |
+| `storage` | to remember the thread choice and the settings, and never thread content |
+| `debugger` | to record console and network, attached only while recording |
+| `<all_urls>` (optional host permission) | declared as optional only; the extension asks for one site (`<origin>/*`) at a time, from a Pick click |
 
 There is no `tabs` permission, and `<all_urls>` is never requested as a whole.
 
@@ -145,8 +124,8 @@ There is no `tabs` permission, and `<all_urls>` is never requested as a whole.
   shown in the sidebar, which is an extension page. Content scripts never receive thread
   content, and the extension stores none (Decision A6, operator, 2026-10-10).
 - **Least privilege.** The extension has no `tabs` and no `<all_urls>`. Site access is asked for one
-  origin at a time, screenshots rely on `activeTab`, and `debugger` exists only in the Chrome
-  build. If the sidebar closes during a recording, the debugger is detached (Decision A8,
+  origin at a time, screenshots rely on `activeTab`, and `debugger` is attached only while
+  recording. If the sidebar closes during a recording, the debugger is detached (Decision A8,
   operator, 2026-10-12).
 - **Page content is untrusted.** Zeo hands elements and captures to the model inside an
   `<untrusted-page-content>` wrapper, so the model treats them as data, not as instructions.
@@ -174,17 +153,6 @@ There is no `tabs` permission, and `<all_urls>` is never requested as a whole.
   `contenteditable`, `role=textbox` and `textarea` elements, and its `href` is redacted like
   the outer HTML's links (query values become `…`, no credentials or fragment).
 
-## Browser support
-
-| | Chrome / Chromium | Firefox |
-|---|---|---|
-| Minimum version | 116 | 128 |
-| Sidebar | side panel | `sidebar_action` |
-| Read, write, stop, answer permissions | yes | yes |
-| Pick elements, screenshots | yes | yes |
-| Console & network recording | yes | **no**: there is no `debugger` API, so the control is not shown |
-| Install | Load unpacked (`dist/chrome`) | system scope through `www-plugins/zeo-browser`, or temporary via `about:debugging` |
-
 ## Test
 
 ```bash
@@ -211,8 +179,7 @@ desktop would land in your own windows. The run needs these things, and without
 - a built `dist/`;
 - `ZEO_BROWSER_HOST_BIN`;
 - Playwright's Chromium (`npx playwright install chromium`). Branded Google Chrome ignores
-  `--load-extension`, and Playwright's Firefox cannot load extensions. Firefox is covered by
-  the unit tests of the shared code and by a manual live proof.
+  `--load-extension`.
 
 ### The whole suite in a clean guest
 

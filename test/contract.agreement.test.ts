@@ -129,14 +129,4 @@ describe("host manifests (R14.4)", () => {
       allowed_origins: [`chrome-extension://${id}/`],
     });
   });
-
-  it("Firefox allows exactly zeo-browser@zeo.dev", () => {
-    expect(manifest("firefox")).toEqual({
-      name: "dev.zeo.browser_host",
-      description: expect.any(String),
-      path: "/usr/libexec/zeo-browser-host",
-      type: "stdio",
-      allowed_extensions: ["zeo-browser@zeo.dev"],
-    });
-  });
 });

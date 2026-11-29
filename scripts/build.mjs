@@ -1,12 +1,11 @@
-// Builds dist/chrome and dist/firefox from one source tree, then zips dist/firefox into
-// dist/zeo-browser-firefox.zip. Exits non-zero, naming the path, on any failure.
-import { mkdir, readdir, readFile, rm, writeFile, copyFile } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+// Builds dist/chrome, the unpacked Chrome/Chromium extension. Exits non-zero, naming the path, on
+// any failure. Chrome is the only target: the Firefox build was removed in 0.3.0 (CHANGELOG).
+import { mkdir, rm, writeFile, copyFile } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { buildManifest } from "./manifest.mjs";
 import { extensionIdFromKey } from "./extension-id.mjs";
-import { storeZip } from "./zip.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
@@ -46,21 +45,8 @@ async function fsStep(what, path, fn) {
   }
 }
 
-async function listFiles(dir) {
-  const out = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...(await listFiles(full)));
-    } else {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-async function buildBrowser(browser) {
-  const out = join(DIST, browser);
+async function buildChrome() {
+  const out = join(DIST, "chrome");
   await fsStep("creating", out, () => mkdir(join(out, "sidebar"), { recursive: true }));
   for (const [name, src] of Object.entries(ENTRIES)) {
     await build({
@@ -70,17 +56,14 @@ async function buildBrowser(browser) {
       format: name === "picker" ? "iife" : "esm",
       plugins: name === "picker" ? [pickerWithoutZod] : [],
       footer: name === "picker" ? { js: PICKER_STATUS_FOOTER } : undefined,
-      target: browser === "chrome" ? "chrome116" : "firefox128",
+      target: "chrome116",
       platform: "browser",
       legalComments: "none",
       logLevel: "silent",
-      define: {
-        __HAS_DEBUGGER__: browser === "chrome" ? "true" : "false",
-        __BROWSER__: JSON.stringify(browser),
-      },
+      define: { __HAS_DEBUGGER__: "true" },
     }).catch((err) => {
       const detail = (err.errors ?? []).map((e) => e.text).join("; ");
-      throw new Error(`esbuild failed for ${browser} ${src}: ${detail || err.message}`, {
+      throw new Error(`esbuild failed for ${src}: ${detail || err.message}`, {
         cause: err,
       });
     });
@@ -91,28 +74,15 @@ async function buildBrowser(browser) {
   }
   const manifestPath = join(out, "manifest.json");
   await fsStep("writing", manifestPath, () =>
-    writeFile(manifestPath, JSON.stringify(buildManifest(browser), null, 2) + "\n"),
+    writeFile(manifestPath, JSON.stringify(buildManifest("chrome"), null, 2) + "\n"),
   );
-}
-
-async function zipFirefox() {
-  const dir = join(DIST, "firefox");
-  const files = [];
-  for (const full of await fsStep("listing", dir, () => listFiles(dir))) {
-    const data = await fsStep("reading", full, () => readFile(full));
-    files.push({ name: relative(dir, full).split(sep).join("/"), data });
-  }
-  const zipPath = join(DIST, "zeo-browser-firefox.zip");
-  await fsStep("writing", zipPath, () => writeFile(zipPath, storeZip(files)));
 }
 
 async function main() {
   await fsStep("removing", DIST, () => rm(DIST, { recursive: true, force: true }));
-  await buildBrowser("chrome");
-  await buildBrowser("firefox");
-  await zipFirefox();
+  await buildChrome();
   const id = extensionIdFromKey(String(buildManifest("chrome").key));
-  console.log(`zeo-browser build ok: dist/chrome, dist/firefox, dist/zeo-browser-firefox.zip`);
+  console.log(`zeo-browser build ok: dist/chrome`);
   console.log(`chrome extension id: ${id}`);
 }
 

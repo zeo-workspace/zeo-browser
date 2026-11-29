@@ -1,5 +1,5 @@
 // A store-only (no compression) zip writer on node:zlib's crc32. Entries are sorted and carry
-// a fixed timestamp, so the same tree always gives the same bytes (Task 9.3 hashes the XPI).
+// a fixed timestamp, so the same tree always gives the same bytes (the release zip is hashed into SHA256SUMS).
 import { crc32 } from "node:zlib";
 
 const DOS_TIME = 0; // 00:00:00

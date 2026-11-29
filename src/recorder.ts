@@ -19,7 +19,7 @@
 //   byte limits.
 //
 // This is a library: it returns errors and never logs (R13.4 — the sidebar logs event names
-// only). The Firefox build never bundles it (`__HAS_DEBUGGER__`, R11.9).
+// only). A build without `__HAS_DEBUGGER__` would not bundle it (R11.9).
 import type { Attachment } from "./contract.js";
 import { MAX_CAPTURE_ENTRIES, MAX_CONSOLE_TEXT_BYTES, MAX_NETWORK_URL_BYTES } from "./limits.js";
 import { api } from "./platform.js";

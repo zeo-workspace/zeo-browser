@@ -36,7 +36,6 @@ import {
   attachment as attachmentSchema,
 } from "../contract.js";
 import { MAX_ELEMENTS } from "../limits.js";
-import type { Browser } from "../platform.js";
 import { z } from "zod";
 import { Composer, button, errorText, failureText } from "./composer.js";
 import { markdownFragment } from "./markdown.js";
@@ -81,7 +80,7 @@ export interface SidebarDeps {
   channel: SidebarChannel;
   storage: SidebarStorage;
   runtime: SidebarRuntime;
-  platform: { BROWSER: Browser; HAS_DEBUGGER: boolean };
+  platform: { HAS_DEBUGGER: boolean };
   /**
    * The browser APIs the page tools reach the page tab through (`tabs`, `windows`, `permissions`,
    * `scripting`). Without them the Pick and Screenshot buttons stay disabled.

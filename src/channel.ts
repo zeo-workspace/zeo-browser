@@ -34,7 +34,7 @@ import {
   probeServer,
 } from "./contract.js";
 import { PROTOCOL_VERSION, REQUEST_TIMEOUT_MS } from "./limits.js";
-import { BROWSER, api } from "./platform.js";
+import { api } from "./platform.js";
 
 /** The native messaging host's name, as its manifest declares it (§C1). */
 export const HOST_NAME = "dev.zeo.browser_host";
@@ -167,7 +167,7 @@ function defaultDeps(): ChannelDeps {
 
 function defaultClient(): ClientInfo {
   return {
-    browser: BROWSER,
+    browser: "chrome",
     extension_id: api?.runtime?.id ?? "unknown",
     extension_version: api?.runtime?.getManifest?.().version ?? "0.0.0",
   };
