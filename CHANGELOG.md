@@ -4,6 +4,35 @@ All notable changes to zeo-browser are written here, in the format of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/). Earlier history lives in the git log.
 
+## [0.3.0] — 2026-11-29
+
+Chrome and Chromium only: the Firefox build is gone. On Chrome the extension behaves exactly as
+0.2.1.
+
+### Removed
+
+- **The Firefox build.** Firefox support was discontinued on 2026-10-25, and this release removes
+  the target itself: `npm run build` writes `dist/chrome` only (no `dist/firefox`, no
+  `dist/zeo-browser-firefox.zip`), `manifests/firefox.json` is deleted, and a release carries the
+  Chrome zip and its `SHA256SUMS` but no `zeo-browser-firefox-<version>.xpi`. The code paths that
+  existed only for Firefox went with it: browser detection, the `sidebarAction` toggle, and the
+  port-less site pattern the Pick tool asked Firefox for. The wire protocol still accepts
+  `"firefox"` as a client browser, because that list is Zeo's.
+  Downstream: Gentoo's `www-plugins/zeo-browser`, which packaged the `.xpi`, has no 0.3.0 to
+  package and is masked for removal; Zeo stopped installing the Firefox host manifest and
+  pulling that package in on 2026-11-27.
+- The `overrides` that forced minimatch 11.0.1 and `@isaacs/nonrecursive-glob-match` 1.0.1:
+  eslint and typescript-eslint now ask for minimatch 11 themselves, so the resolver picks
+  minimatch 11.0.9 and nonrecursive-glob-match 1.1.0 without them.
+
+### Changed
+
+- Development dependencies at their newest versions: @playwright/test 1.65.1, eslint 10.16.0,
+  typescript-eslint 8.74.0, vitest 5.1.2, prettier 3.10.1, globals 17.14.0, @axe-core/playwright
+  4.14.1, @types/chrome 0.3.9, @types/node 26.6.11 and @tsconfig/node24 24.0.6. TypeScript stays
+  on 6.0.3: typescript-eslint does not support TypeScript 7 yet. `npm audit` and `osv-scanner`
+  report nothing.
+
 ## [0.2.1] — 2026-11-03
 
 Maintenance release: the extension behaves exactly as 0.2.0.
