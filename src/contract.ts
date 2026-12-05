@@ -427,6 +427,15 @@ export type ThreadInfo = z.infer<typeof threadInfo>;
 // `markdown` is not capped here: Zeo truncates past MAX_ENTRY_MARKDOWN_BYTES and appends its
 // truncation note, so the final string may exceed the cap, and dropping a whole entry for that
 // would hide more than it protects. The host's 1 000 000-byte line cap bounds it anyway.
+// A tool call's kind (`execute`, `fetch`, ...) and its raw input as pretty JSON, which Zeo caps
+// (8 KiB plus a truncation note; not capped here, as `markdown` is not) and sends only to an
+// extension newer than 0.3.0: 0.3.0 refuses a message with a field it does not know. Shown before
+// the approve buttons, so an approval is never given to a call whose parameters the sidebar did
+// not show (Zeo security audit, 2026-12-05). The kind is a plain string: a kind newer than ACP's
+// list today must not drop the message.
+const toolKind = z.string().max(64).optional();
+const rawInput = z.string().optional();
+
 const entry = z.strictObject({
   role: z.enum(["user", "assistant", "tool", "question", "compaction"]),
   markdown: z.string(),
@@ -442,6 +451,8 @@ const entry = z.strictObject({
         "canceled",
         "awaiting_permission",
       ]),
+      tool_kind: toolKind,
+      raw_input: rawInput,
     })
     .optional(),
 });
@@ -458,6 +469,8 @@ const permission = z.strictObject({
       kind: z.enum(["allow_once", "allow_always", "reject_once", "reject_always"]),
     }),
   ),
+  tool_kind: toolKind,
+  raw_input: rawInput,
 });
 export type Permission = z.infer<typeof permission>;
 

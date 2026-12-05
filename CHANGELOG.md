@@ -4,6 +4,18 @@ All notable changes to zeo-browser are written here, in the format of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/). Earlier history lives in the git log.
 
+## [Unreleased]
+
+### Security
+
+- **A permission card shows what it approves.** Allow and Always allow were offered under the
+  tool call's title alone, so an MCP call's parameters, or a command behind a short title, were
+  approved unseen (Zeo security audit, 2026-12-05). The card now shows the call's kind and its
+  raw input as plain text, in a scrollable block, before the buttons; an expanded tool entry
+  shows the same block. The two fields (`tool_kind`, `raw_input`) are optional on the wire, and
+  Zeo sends them only to an extension newer than 0.3.0, because 0.3.0 refuses a message carrying
+  a field it does not know: **this needs a release above 0.3.0 to take effect**.
+
 ## [0.3.0] — 2026-11-29
 
 Chrome and Chromium only: the Firefox build is gone. On Chrome the extension behaves exactly as

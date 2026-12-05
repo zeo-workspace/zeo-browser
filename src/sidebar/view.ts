@@ -191,6 +191,19 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/**
+ * A tool call's raw input as Zeo sent it (pretty JSON, maybe cut with Zeo's own note): plain text
+ * in a labelled, scrollable block — never Markdown, so nothing in it can render as a link or
+ * hide behind formatting.
+ */
+function rawInputBlock(doc: Document, rawInput: string, label: string): HTMLElement {
+  const pre = el(doc, "pre", "raw-input");
+  pre.setAttribute("aria-label", label);
+  pre.tabIndex = 0;
+  pre.append(el(doc, "code", undefined, rawInput));
+  return pre;
+}
+
 class SidebarView {
   readonly composer: Composer;
   private readonly doc: Document;
@@ -766,14 +779,18 @@ class SidebarView {
           pill.dataset.status = tool.status;
           head.append(pill);
         }
-        if (entry.markdown.length === 0 && !entry.truncated) {
+        if (entry.markdown.length === 0 && !entry.truncated && tool?.raw_input === undefined) {
           li.append(head);
           return li;
         }
         const details = el(doc, "details", "tool");
         const summary = el(doc, "summary");
         summary.append(head);
-        details.append(summary, this.body(entry));
+        details.append(summary);
+        if (tool?.raw_input !== undefined) {
+          details.append(rawInputBlock(doc, tool.raw_input, "Parameters"));
+        }
+        details.append(this.body(entry));
         li.append(details);
         return li;
       }
@@ -821,6 +838,13 @@ class SidebarView {
     const card = el(doc, "article", "perm");
     card.setAttribute("aria-label", `Permission request: ${p.title}`);
     card.append(el(doc, "p", "perm-title", p.title));
+    // What the call will do, before any button: its kind and its parameters, as text.
+    if (p.tool_kind) {
+      card.append(el(doc, "p", "perm-kind", `Kind: ${p.tool_kind}`));
+    }
+    if (p.raw_input !== undefined) {
+      card.append(rawInputBlock(doc, p.raw_input, "Parameters of this request"));
+    }
     const error = el(doc, "p", "perm-error");
     error.setAttribute("role", "alert");
     const row = el(doc, "div", "perm-options");

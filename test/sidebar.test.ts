@@ -488,6 +488,34 @@ describe("permissions (R7.5–R7.7)", () => {
     await flush();
     expect(text()).not.toContain("Run tool p1");
   });
+
+  // Zeo security audit, 2026-12-05: an approval shows what it approves.
+  it("shows the call's kind and parameters as text before its buttons", async () => {
+    await mount();
+    await ready();
+    const rawInput = '{\n  "path": "/etc/hosts",\n  "note": "<img src=x onerror=alert(1)>"\n}';
+    channel.event({
+      v: 2,
+      kind: "permission_requested",
+      permission: { ...perm("p2"), tool_kind: "execute", raw_input: rawInput },
+    });
+    await flush();
+    const card = root.querySelector(".perm") as HTMLElement;
+    const block = card.querySelector("pre.raw-input") as HTMLElement;
+    expect(block.textContent).toBe(rawInput);
+    expect(block.querySelector("img")).toBeNull();
+    expect(card.textContent).toContain("Kind: execute");
+    const options = card.querySelector(".perm-options") as HTMLElement;
+    expect(block.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows no parameters block when Zeo sent none", async () => {
+    await mount();
+    await ready();
+    channel.event({ v: 2, kind: "permission_requested", permission: perm("p3") });
+    await flush();
+    expect(root.querySelector(".perm pre.raw-input")).toBeNull();
+  });
 });
 
 describe("platform and lifecycle", () => {
