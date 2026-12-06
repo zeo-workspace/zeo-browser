@@ -6,6 +6,8 @@ All notable changes to zeo-browser are written here, in the format of
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-05
+
 ### Security
 
 - **A permission card shows what it approves.** Allow and Always allow were offered under the

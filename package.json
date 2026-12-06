@@ -1,6 +1,6 @@
 {
   "name": "zeo-browser",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Chrome/Chromium side panel that shows and drives the Zeo agent thread over native messaging.",
   "private": true,
   "type": "module",
