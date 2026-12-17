@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GLOBAL_KEY, capPageUrl, isPdfViewer, startPicker } from "../../src/picker/content.js";
 import { MAX_PAGE_URL_BYTES } from "../../src/limits.js";
+import { trusted } from "../helpers/trusted.js";
 
 let roots: Array<{ host: Element; root: ShadowRoot; mode: string }> = [];
 const original = Element.prototype.attachShadow;
@@ -34,12 +35,12 @@ beforeEach(() => {
 afterEach(() => {
   Element.prototype.attachShadow = original;
   // Ends any press tail left by a pick on a control that never got its click.
-  document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+  document.body.dispatchEvent(trusted(new MouseEvent("click", { bubbles: true, composed: true })));
 });
 
 const fire = (el: Element, type: string, init: MouseEventInit = {}) =>
   el.dispatchEvent(
-    new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, ...init }),
+    trusted(new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, ...init })),
   );
 const press = (el: Element, shiftKey = false) => {
   for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {

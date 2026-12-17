@@ -6,6 +6,14 @@ All notable changes to zeo-browser are written here, in the format of
 
 ## [Unreleased]
 
+### Security
+
+- **The picker obeys the operator only** (Zeo security audit §6.61, area 4, finding 10). While
+  the picker was armed, the page could dispatch pointer and keyboard events of its own and
+  choose which elements became chips in the sidebar composer, or end the picker with a fake
+  Escape. The picker now ignores every press, hover and Escape the browser marks
+  `isTrusted: false`; the operator's own input works as before.
+
 ## [0.3.1] — 2026-12-05
 
 ### Security

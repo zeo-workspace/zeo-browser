@@ -14,6 +14,7 @@
 //     pending sends nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startPicker } from "../../src/picker/content.js";
+import { trusted } from "../helpers/trusted.js";
 
 let roots: Array<{ host: Element; root: ShadowRoot; mode: string }> = [];
 const original = Element.prototype.attachShadow;
@@ -38,7 +39,7 @@ afterEach(() => {
 
 const mouse = (el: Element, type: string, init: MouseEventInit = {}) =>
   el.dispatchEvent(
-    new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, ...init }),
+    trusted(new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, ...init })),
   );
 const clickEl = (el: Element, shift = false) => {
   for (const t of ["pointerdown", "mousedown", "mouseup", "click"]) {
@@ -46,7 +47,7 @@ const clickEl = (el: Element, shift = false) => {
   }
 };
 const esc = () =>
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  document.dispatchEvent(trusted(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
 const pickedMessages = (send: ReturnType<typeof vi.fn>) =>
   send.mock.calls.map((c) => c[0]).filter((m: any) => m?.type === "picked" && m.items?.length);
 

@@ -3,6 +3,7 @@
 // for `#nosel` here; the picker must leave that element out, say how many it left out, and still
 // deliver the others of the same pass.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { trusted } from "../helpers/trusted.js";
 
 vi.mock("../../src/picker/selector.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/picker/selector.js")>();
@@ -24,12 +25,12 @@ beforeEach(() => {
 const clickEl = (el: Element, shiftKey = false) => {
   for (const t of ["pointerdown", "mousedown", "mouseup", "click"]) {
     el.dispatchEvent(
-      new MouseEvent(t, { bubbles: true, cancelable: true, composed: true, shiftKey }),
+      trusted(new MouseEvent(t, { bubbles: true, cancelable: true, composed: true, shiftKey })),
     );
   }
 };
 const esc = () =>
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  document.dispatchEvent(trusted(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
 
 describe("no unique selector (R9.6)", () => {
   it("skips that element, counts it, and still delivers the rest of the pass", () => {

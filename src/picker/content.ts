@@ -472,6 +472,11 @@ export function startPicker(options: PickerOptions): PickerHandle {
   window.addEventListener(
     "pointerdown",
     (event) => {
+      // Only the operator picks: a press the page dispatched itself (`isTrusted: false`) would let
+      // it choose what reaches the composer (Zeo security audit §6.61, finding 10).
+      if (!event.isTrusted) {
+        return;
+      }
       swallow(event);
       if (event.button !== 0) {
         return;
@@ -541,6 +546,10 @@ export function startPicker(options: PickerOptions): PickerHandle {
   };
 
   const onHover = (event: Event) => {
+    // A synthetic hover could aim the frame shield, and so a press on it, at another frame.
+    if (!event.isTrusted) {
+      return;
+    }
     settleHost(false);
     hoverOn(subjectOf(event));
   };
@@ -553,7 +562,8 @@ export function startPicker(options: PickerOptions): PickerHandle {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || event.isComposing) {
+      // A synthetic Escape would end the picker for the operator and deliver what is pending.
+      if (!event.isTrusted || event.key !== "Escape" || event.isComposing) {
         return;
       }
       // Esc belongs to the picker while it is on: a modal under inspection stays open.
