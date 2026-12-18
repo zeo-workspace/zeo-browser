@@ -4,7 +4,7 @@ All notable changes to zeo-browser are written here, in the format of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/). Earlier history lives in the git log.
 
-## [Unreleased]
+## [0.3.2] — 2026-12-18
 
 ### Security
 
@@ -13,6 +13,10 @@ All notable changes to zeo-browser are written here, in the format of
   choose which elements became chips in the sidebar composer, or end the picker with a fake
   Escape. The picker now ignores every press, hover and Escape the browser marks
   `isTrusted: false`; the operator's own input works as before.
+- **minimatch 11.0.12** ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w),
+  low), a development dependency only: 11.0.6–11.0.9 let a `__proto__` pattern key bypass the
+  cache-key weighting of the shared matcher cache. It arrives through `eslint` and
+  `typescript-eslint`; nothing in the extension carries it.
 
 ## [0.3.1] — 2026-12-05
 
