@@ -309,7 +309,11 @@ describe.skipIf(!BIN)("zeo-browser-host", () => {
     const lines = h.stderr.trim().split("\n").filter(Boolean);
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) {
-      expect(l).toMatch(/^zeo-browser-host event=[a-z_]+( [a-z_]+=("[^"]*"|\S+))*$/);
+      // The two value forms cannot match the same text: a quoted value starts with `"`, a
+      // bare one never does. With `\S+` as the bare form a quoted value matched both ways,
+      // which backtracks exponentially on a line that fails at its end (CodeQL js/redos).
+      // The host writes a quoted value verbatim, without escapes, so none are accepted here.
+      expect(l).toMatch(/^zeo-browser-host event=[a-z_]+( [a-z_]+=("[^"]*"|[^\s"]\S*))*$/);
     }
     expect(h.stderr).toMatch(/event=start/);
     expect(h.stderr).toMatch(/event=exit/);
